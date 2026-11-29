@@ -200,4 +200,6 @@ app.addEventListener('click',e=>{
 });
 window.setInterval(()=>{if(game&&!game.over){const clock=document.querySelector('#clock');if(clock)clock.textContent=fmt(Math.floor((Date.now()-game.started)/1000));}},1000);
 const params=new URLSearchParams(location.search),requested=Number(params.get('stage')),requestedTheme=params.get('theme');if(requestedTheme&&THEMES.some(t=>t.id===requestedTheme)){save.theme=requestedTheme as ThemeId;currentTheme=byTheme(save.theme);}if(params.has('stage')&&Number.isInteger(requested)&&requested>=1&&requested<=100){start(requested,params.has('daily')?params.get('daily')||undefined:undefined,true);}else render();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(()=>{}));
+if ('serviceWorker' in navigator) {
+  void navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {});
+}
