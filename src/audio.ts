@@ -1,25 +1,73 @@
-import type {Theme} from './data';
-import type {Save} from './store';
-let ctx:AudioContext|null=null;
-function tone(save:Save,t:Theme,hz:number,duration=.09,delay=0,volume=.07){
-  if(!save.sound)return;
-  try{ctx??=new AudioContext();if(ctx.state==='suspended')void ctx.resume();const when=ctx.currentTime+delay;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=t.wave;osc.frequency.setValueAtTime(hz,when);gain.gain.setValueAtTime(volume,when);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(gain).connect(ctx.destination);osc.start(when);osc.stop(when+duration+.02);}catch{}
+import type { Theme } from './data';
+import type { Save } from './store';
+
+type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
+
+let ctx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (ctx) return ctx;
+  if (typeof window === 'undefined') return null;
+  const AudioCtx = window.AudioContext ?? (window as WebkitWindow).webkitAudioContext;
+  if (!AudioCtx) return null;
+  ctx = new AudioCtx();
+  return ctx;
 }
-export function sound(save:Save,t:Theme,type:'line'|'bad'|'mark'|'clear'|'button'|'reward',combo=0){
-  const base=t.id==='lcd'?220:t.id==='vector'?330:392;
-  if(type==='line'){
-    tone(save,t,base*Math.pow(2,(t.melody[combo%t.melody.length]||0)/12),combo>=10?.17:.11,0,combo>=10?.09:.065);
-    if(combo>=3&&combo%5===0)tone(save,t,base*2,.22,.06,.045);
-  }
-  if(type==='bad'){
-    tone(save,t,220,.12,0,.1);tone(save,t,145,.18,.11,.09);tone(save,t,85,.2,.23,.08);
-  }
-  if(type==='mark')tone(save,t,base*.7,.05,0,.035);
-  if(type==='button')tone(save,t,base*1.5,.045,0,.03);
-  if(type==='clear'){
-    [0,4,7,12,16,19].forEach((step,i)=>tone(save,t,base*Math.pow(2,step/12),.3,i*.085,.08));
-    tone(save,t,base*.5,.45,.51,.055);
-  }
-  if(type==='reward')[0,4,7,12].forEach((step,i)=>tone(save,t,base*Math.pow(2,step/12),.25,i*.075,.07));
+
+function tone(save: Save, t: Theme, hz: number, duration = 0.09, delay = 0, volume = 0.07) {
+  if (!save.sound) return;
+  try {
+    const audioCtx = getAudioContext();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') void audioCtx.resume();
+    const when = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = t.wave;
+    osc.frequency.setValueAtTime(hz, when);
+    gain.gain.setValueAtTime(volume, when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
+    osc.start(when);
+    osc.stop(when + duration + 0.02);
+  } catch {}
 }
-export function vibrate(pattern:number|number[]){if('vibrate' in navigator)navigator.vibrate(pattern);}
+
+export function sound(
+  save: Save,
+  t: Theme,
+  type: 'line' | 'bad' | 'mark' | 'clear' | 'button' | 'reward',
+  combo = 0
+) {
+  const base = t.id === 'lcd' ? 220 : t.id === 'vector' ? 330 : 392;
+  if (type === 'line') {
+    tone(save, t, base * Math.pow(2, (t.melody[combo % t.melody.length] || 0) / 12), combo >= 10 ? 0.17 : 0.11, 0, combo >= 10 ? 0.09 : 0.065);
+    if (combo >= 3 && combo % 5 === 0) tone(save, t, base * 2, 0.22, 0.06, 0.045);
+  }
+  if (type === 'bad') {
+    tone(save, t, 220, 0.12, 0, 0.1);
+    tone(save, t, 145, 0.18, 0.11, 0.09);
+    tone(save, t, 85, 0.2, 0.23, 0.08);
+  }
+  if (type === 'mark') tone(save, t, base * 0.7, 0.05, 0, 0.035);
+  if (type === 'button') tone(save, t, base * 1.5, 0.045, 0, 0.03);
+  if (type === 'clear') {
+    [0, 4, 7, 12, 16, 19].forEach((step, i) => tone(save, t, base * Math.pow(2, step / 12), 0.3, i * 0.085, 0.08));
+    tone(save, t, base * 0.5, 0.45, 0.51, 0.055);
+  }
+  if (type === 'reward') {
+    [0, 4, 7, 12].forEach((step, i) => tone(save, t, base * Math.pow(2, step / 12), 0.25, i * 0.075, 0.07));
+  }
+}
+
+export function vibrate(pattern: number | number[]) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch {}
+}
