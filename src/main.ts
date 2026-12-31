@@ -39,7 +39,7 @@ import {
   type Vertex
 } from './board';
 import { sound, vibrate } from './audio';
-import { UNLOCKS, isEarned, unlockText, variantName } from './cosmetics';
+import { rarity, playVariants, missions, recordMastery, UNLOCKS, isEarned, unlockText, variantName } from './cosmetics';
 
 type Tab = 'home' | 'stages' | 'themes' | 'wardrobe' | 'records';
 
@@ -79,11 +79,9 @@ function clearTimers() {
 }
 
 function nextOutfitGoal() {
-  for (const v of [3, 4, 5]) {
+  for (const v of playVariants) {
     if (!isEarned(save, save.theme, v)) {
-      const unlock = UNLOCKS[v];
-      const progress = unlock.kind === 'perfect' ? save.themePerfects[save.theme] || 0 : save.themeWins[save.theme] || 0;
-      return `次の姿「${variantName(currentTheme, v)}」まで、あと${unlock.amount - progress}${unlock.kind === 'perfect' ? '回★3' : '回クリア'}`;
+      return `「${variantName(currentTheme, v)}」${unlockText(save, save.theme, v)}`;
     }
   }
   return 'この世界のプレイ報酬をコンプリート！';
@@ -120,7 +118,7 @@ function gacha() {
   const items=pool(save,pass),free=!save.drawDate || save.drawDate<tokyoDate();
   const available=items.length && (free||save.coins>=cost);
   return `<section class="capsule"><span class="eyebrow">ARCADE CAPSULE</span>
-    <h2>きせかえガチャ</h2><p>解放したテーマの未所持衣装が必ず1つ。重複なし。</p>
+    <h2>きせかえガチャ</h2><p>各テーマのコイン衣装2着が対象。未所持から均等抽選。</p>
     ${items.length?`<details><summary>対象と確率 · 残り${items.length}種類</summary><p>各 1/${items.length}（約${(100/items.length).toFixed(2)}%）</p>${items.map(({t,v})=>`<span class="prize">${actorBadge(t,v)}${t.name} · ${variantName(t,v)}</span>`).join('')}</details>`:''}
     <button class="primary wide" data-action="draw" ${available?'':'disabled'}>${!items.length?'対象の衣装をコンプリート':free?'今日の無料ガチャ':available?'1回引く · ✦ '+cost:'あと ✦ '+(cost-save.coins)+' 必要'}</button>
     <small>毎日0時（日本時間）に無料分が復活 · コインはプレイ報酬のみ</small></section>`;
@@ -244,19 +242,34 @@ function themes() {
   ).join('')}</div></div>${nav()}`;
 }
 
+function outfitMissions() {
+  const rows = playVariants.filter(v => !isEarned(save, save.theme, v)).map(v => {
+    const goals = missions(save, save.theme, v);
+    const stage = goals.flatMap(m => m.pending).find(unlocked);
+    return `<button type="button" class="mission" id="mission-${v}" data-stage="${stage}">
+      <span><b>${rarity[v]} · ${esc(variantName(currentTheme, v))}</b>
+      ${goals.map(m => `<small>${m.label}　${m.done}/${m.count}問 ${m.done === m.count ? '✓' : ''}</small>`).join('')}</span>
+      <strong>#${pad(stage!)} に挑戦 ›</strong></button>`;
+  });
+  return rows.length ? `<section class="missions"><h2>衣装チャレンジ</h2>
+    <p>このテーマで別々の問題に挑戦。クリアした問題だけが対象です。レア度は N → R → SR → SSR → UR。</p>
+    ${rows.join('')}<p>★2以上：ミス1回まで<br>★3：ノーミス・ヒントなし</p></section>`
+    : '<p class="wardrobe-note">このテーマの衣装チャレンジをすべて達成！</p>';
+}
+
 function wardrobe() {
   const wins = save.themeWins[save.theme] || 0;
   const perfect = save.themePerfects[save.theme] || 0;
-  return `${header()}<div class="content"><div class="page-title"><div><span class="eyebrow">60 LOOKS · 10 WORLDS</span><h1>きせかえ</h1></div></div><p class="subcopy">相棒と線と×の姿が変わります。</p>${gacha()}
+  return `${header()}<div class="content"><div class="page-title"><div><span class="eyebrow">100 LOOKS · 10 WORLDS</span><h1>きせかえ</h1></div></div><p class="subcopy">相棒と線と×の姿が変わります。</p>${gacha()}
   <div class="wardrobe-preview"><div class="preview-glow">${actorBadge(currentTheme, activeVariant())}</div><span>${esc(variantName(currentTheme, activeVariant()))}</span><small>${esc(currentTheme.name)} · ${esc(currentTheme.actor)}</small></div>
   <div class="wardrobe-milestones"><span>この世界で <b>${wins} 回クリア</b></span><span><b>${perfect} 回★3</b></span></div>
-  <div class="section-head"><h2>${esc(currentTheme.name)} の6つの姿</h2><button type="button" class="text-link" data-tab="themes">テーマ変更 →</button></div>
-  <div class="outfit-grid">${UNLOCKS.map((unlock, variant) => {
+  <div class="section-head"><h2>${esc(currentTheme.name)} · ${UNLOCKS.filter((_,v) => isEarned(save, save.theme, v)).length}/10着</h2><button type="button" class="text-link" data-tab="themes">テーマ変更 →</button></div>
+  <div class="outfit-grid">${UNLOCKS.map((_, variant) => {
     const owned = isEarned(save, save.theme, variant);
     const selected = activeVariant() === variant;
-    return `<button type="button" class="outfit ${selected ? 'selected' : ''} ${!owned ? 'unowned' : ''}" data-outfit="${variant}" aria-label="${esc(variantName(currentTheme, variant))}、${selected ? '使用中' : unlockText(save, save.theme, variant)}"><span class="outfit-actor">${actorBadge(currentTheme, variant)}</span><b>${esc(variantName(currentTheme, variant))}</b><small>${selected ? '使用中' : owned ? '選ぶ' : unlockText(save, save.theme, variant)}</small><i class="outfit-type">${unlock.kind === 'coins' ? 'SHOP' : unlock.kind === 'free' ? 'FREE' : 'PLAY'}</i></button>`;
+    return `<button type="button" data-rank="${rarity[variant]}" class="outfit ${selected ? 'selected' : ''} ${!owned ? 'unowned' : ''}" data-outfit="${variant}" aria-label="${rarity[variant]} ${esc(variantName(currentTheme, variant))}、${selected ? '使用中' : unlockText(save, save.theme, variant)}"><span class="outfit-actor">${actorBadge(currentTheme, variant)}</span><b>${esc(variantName(currentTheme, variant))}</b><small>${selected ? '使用中' : owned ? '選ぶ' : unlockText(save, save.theme, variant)}</small><i class="outfit-type">${rarity[variant]}</i></button>`;
   }).join('')}</div>
-  <p class="wardrobe-note">各テーマ6種類、合計60種類。コインで選んで入手する姿と、クリア回数や★3で解放する姿があります。</p></div>${nav()}`;
+  ${outfitMissions()}</div>${nav()}`;
 }
 
 function records() {
@@ -291,7 +304,7 @@ function overlayMarkup() {
       <div class="result-detail"><span><small>タイム</small><b>${fmt(g.elapsed)}</b></span><span><small>最大コンボ</small><b>${g.maxCombo} 本</b></span><span><small>ミス</small><b>${g.mistakes} 回</b></span><span><small>ヒント</small><b>${g.hintsUsed} 回</b></span></div>
       <div class="reward-card"><span class="reward-gem">✦</span><span><b>クリア報酬 +${completionReward}</b><small>${clearFirst ? '初クリアボーナスを獲得' : '再挑戦の報酬を獲得'}</small></span></div>
       ${opened ? `<button class="free-draw" data-tab="themes">新テーマ「${opened}」解放 →</button>` : ''}
-      ${unlockedOutfits.length ? `<div class="unlock-card"><span>✧ 新しい姿を解放！</span><b>${unlockedOutfits.map(v => esc(variantName(currentTheme, v))).join('・')}</b><button type="button" data-tab="wardrobe">きせかえを見る →</button></div>` : `<p class="next-milestone">${next} · ${esc(nextOutfitGoal())}</p>`}
+      ${unlockedOutfits.length ? `<div class="unlock-card"><span>✧ 新しい姿を解放！</span><b>${unlockedOutfits.map(v => rarity[v] + ' ' + esc(variantName(currentTheme, v))).join('・')}</b><button type="button" data-tab="wardrobe">きせかえを見る →</button></div>` : `<p class="next-milestone">${next} · ${esc(nextOutfitGoal())}</p>`}
       <button type="button" class="primary wide" data-action="next">${n === 100 ? 'メニューへ' : '次のステージへ →'}</button><div class="result-links"><button type="button" data-action="share">結果をシェア</button><button type="button" data-action="leave">メニューへ</button></div>
     </section></div>`;
   }
@@ -445,16 +458,17 @@ function finishGame() {
   const locked = THEMES.filter(t=>left(t.id));
   clearFirst = !previous;
   clearBest = !previous || score > previous.bestScore;
-  const earnedBefore = [3, 4, 5].map(v => isEarned(save, save.theme, v));
+  const earnedBefore = playVariants.map(v => isEarned(save, save.theme, v));
   save.records[n] = {
     stars: Math.max(star, previous?.stars || 0),
     bestTime: previous?.bestTime ? Math.min(g.elapsed, previous.bestTime) : g.elapsed,
     bestScore: Math.max(score, previous?.bestScore || 0)
   };
   opened=locked.find(t=>!left(t.id))?.name || '';
+  recordMastery(save, save.theme, n, star, g.maxCombo, g.hintsUsed);
   save.themeWins[save.theme] = (save.themeWins[save.theme] || 0) + 1;
   if (star === 3) save.themePerfects[save.theme] = (save.themePerfects[save.theme] || 0) + 1;
-  unlockedOutfits = [3, 4, 5].filter((v, i) => !earnedBefore[i] && isEarned(save, save.theme, v));
+  unlockedOutfits = playVariants.filter((v, i) => !earnedBefore[i] && isEarned(save, save.theme, v));
   completionReward = clearFirst ? 30 : 10;
   if (g.dailyDate && !save.dailyDone[g.dailyDate]) {
     save.dailyDone[g.dailyDate] = true;
@@ -714,6 +728,8 @@ app.addEventListener('click', e => {
     return;
   }
   if (button.dataset.stage) {
+    if (button.classList.contains('mission') && readSession() &&
+        !window.confirm('中断中の問題を上書きして、最初から挑戦しますか？')) return;
     start(Number(button.dataset.stage));
     return;
   }
@@ -724,11 +740,8 @@ app.addEventListener('click', e => {
     if (!unlock) return;
     if (!isEarned(save, save.theme, value)) {
       if (unlock.kind !== 'coins') {
-        toast(
-          unlock.kind === 'wins'
-            ? `この世界であと${Math.max(0, unlock.amount - (save.themeWins[save.theme] || 0))}回クリアしよう`
-            : `この世界であと${Math.max(0, unlock.amount - (save.themePerfects[save.theme] || 0))}回★3クリアしよう`
-        );
+        document.getElementById('mission-' + value)?.scrollIntoView({ block: 'center' });
+        toast(unlockText(save, save.theme, value));
         return;
       }
       if (save.coins < unlock.amount) {

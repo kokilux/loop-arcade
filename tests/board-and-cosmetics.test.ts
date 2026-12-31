@@ -76,6 +76,8 @@ describe('cosmetics and daily number', () => {
     theme: 'maze',
     outfits: {},
     owned: ['maze:1'],
+    bestCombo: {}, noHint: {},
+    mastery: { 'maze:1': 3, 'maze:2': 3, 'maze:3': 1 },
     records: {},
     themeWins: { maze: 3 },
     themePerfects: { maze: 2 },
@@ -100,8 +102,8 @@ describe('cosmetics and daily number', () => {
     expect(isEarned(baseSave, 'maze', 3)).toBe(true);
     expect(isEarned(baseSave, 'maze', 4)).toBe(false);
     expect(unlockText(baseSave, 'maze', 2)).toBe('350 ✦ で入手');
-    expect(unlockText(baseSave, 'maze', 4)).toBe('3/15 回クリア');
-    expect(unlockText(baseSave, 'maze', 5)).toBe('2/10 回★3');
+    expect(unlockText(baseSave, 'maze', 4)).toBe('中級以上 ★2以上 0/5問');
+    expect(unlockText(baseSave, 'maze', 5)).toBe('上級 ★3 0/2問');
   });
 
   it('produces deterministic daily stage numbers in [1, 100]', () => {
