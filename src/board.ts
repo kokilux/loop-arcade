@@ -88,7 +88,13 @@ function actor(t: Theme, x: number, y: number, variant = 0, angle = 0) {
     leaf: `<path d="M-14 0Q-2 -13 15 0Q-2 13 -14 0Z" fill="${a}"/><path d="M-11 0H10M-3 0L3 -6M0 0L5 5" stroke="${b}" stroke-width="1.2" fill="none"/>`,
     beat: `<circle r="11" fill="${a}"/><circle cx="-4" r="3" fill="${b}"/><path d="M9 -8h6v6" fill="none" stroke="${b}" stroke-width="2"/>`
   };
-  const accessory =
+  const gear = [
+    '<path d="M-20 -17L-4 -12L-11 -6L-5 -4L-21 5L-14 -5L-20 -7Z"/>',
+    '<path d="M-1 -19A15 15 0 1 0 -1 19Q-28 0 -1 -19Z"/><circle cx="3" cy="-16" r="2"/>',
+    '<path d="M-3 -10L-20 -19L-17 -10L-10 -6L-20 -6L-11 0L-20 6L-10 6L-17 10L-20 19L-3 10L-10 0Z"/>',
+    '<path d="M-16 -12L-10 -18L-5 -12L0 -21L5 -12L10 -18L16 -12L9 -8H-9Z"/><path fill="white" d="M0 -18L3 -13L0 -10L-3 -13Z"/>'
+  ];
+  const accessory = variant >= 6 ? `<g fill="${b}" stroke="${a}" stroke-width="1.3">${gear[variant-6] || ''}</g>` :
     variant === 2
       ? `<path d="M-12 -12L-7 -18L-2 -12M6 -13l5 -5 3 6" fill="none" stroke="${b}" stroke-width="2"/>`
       : variant === 3
@@ -151,6 +157,15 @@ function traceMotif(t: Theme, e: Edge, variant: number) {
   }
   if (variant === 5) {
     return `<g transform="translate(${x} ${y})"><path d="M0 -7L2 -2L7 0L2 2L0 7L-2 2L-7 0L-2 -2Z" fill="${accent}"/></g>`;
+  }
+  if (variant >= 6) {
+    const glyph = [
+      'M1 -7L-5 1H-1L-2 7L5 -1H1Z',
+      'M3 -6A7 7 0 1 0 3 6Q-5 0 3 -6Z',
+      'M-7 0L-3 -4L1 0L-3 4ZM1 0L4 -3L7 0L4 3Z',
+      'M0 -7L6 0L0 7L-6 0ZM0 -3L-2 0L0 3L2 0Z'
+    ][variant - 6];
+    return `<path transform="translate(${x} ${y})" d="${glyph}" fill-rule="evenodd" fill="${accent}" stroke="#fff" stroke-width=".6"/>`;
   }
   let motif = '';
   switch (t.kind) {

@@ -21,6 +21,9 @@ export type Save = {
   outfits: Record<string, number>;
   owned: string[];
   records: Record<string, RecordScore>;
+  bestCombo: Record<string, number>;
+  noHint: Record<string, boolean>;
+  mastery: Record<string, number>;
   themeWins: Record<string, number>;
   themePerfects: Record<string, number>;
   coins: number;
@@ -50,6 +53,9 @@ const blank = (): Save => ({
   outfits: {},
   owned: [],
   records: {},
+  bestCombo: {},
+  noHint: {},
+  mastery: {},
   themeWins: {},
   themePerfects: {},
   coins: 120,
@@ -113,17 +119,35 @@ function sanitizeSave(parsed: unknown): Save {
   const owned = Array.isArray(parsed.owned)
     ? parsed.owned.filter((x): x is string => typeof x === 'string')
     : base.owned;
+  const themeWins = sanitizeNumberMap(parsed.themeWins);
+  const themePerfects = sanitizeNumberMap(parsed.themePerfects);
+  const outfits = sanitizeNumberMap(parsed.outfits);
+  // Old saves counted repetitions without recording which puzzles were solved.
+  if (parsed.mastery === undefined) {
+    for (const { id } of THEMES) {
+      for (const v of [3, 4, 5]) {
+        const earned = v === 5 ? themePerfects[id] >= 10 : themeWins[id] >= (v === 3 ? 3 : 15);
+        if ((earned || outfits[id] === v) && !owned.includes(id + ':' + v)) owned.push(id + ':' + v);
+      }
+    }
+  }
+  const mastery = Object.fromEntries(Object.entries(sanitizeNumberMap(parsed.mastery))
+    .filter(([key, value]) => VALID_THEMES.has(key.split(':')[0]) &&
+      /^[a-z]+:([1-9][0-9]?|100)$/.test(key) && value >= 1 && value <= 3));
   const loginDay = Math.min(LOGIN_REWARDS.length, nonNegInt(parsed.loginDay, base.loginDay));
   return {
     version: 2,
     legacyThemes: parsed.legacyThemes === true || (parsed.legacyThemes === undefined && parsed.version === 2),
     drawDate: typeof parsed.drawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.drawDate) ? parsed.drawDate : '',
     theme,
-    outfits: sanitizeNumberMap(parsed.outfits),
+    outfits,
+    mastery,
+    bestCombo: sanitizeNumberMap(parsed.bestCombo),
+    noHint: sanitizeBoolMap(parsed.noHint),
     owned,
     records: sanitizeRecords(parsed.records),
-    themeWins: sanitizeNumberMap(parsed.themeWins),
-    themePerfects: sanitizeNumberMap(parsed.themePerfects),
+    themeWins,
+    themePerfects,
     coins: nonNegInt(parsed.coins, base.coins),
     hintTokens: nonNegInt(parsed.hintTokens, base.hintTokens),
     sound: typeof parsed.sound === 'boolean' ? parsed.sound : base.sound,
