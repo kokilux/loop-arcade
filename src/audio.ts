@@ -42,7 +42,7 @@ function tone(save: Save, t: Theme, hz: number, duration = 0.09, delay = 0, volu
 export function sound(
   save: Save,
   t: Theme,
-  type: 'line' | 'bad' | 'mark' | 'clear' | 'button' | 'reward',
+  type: 'line' | 'bad' | 'mark' | 'clear' | 'button' | 'reward' | 'SSR' | 'UR',
   combo = 0
 ) {
   const base = t.id === 'lcd' ? 220 : t.id === 'vector' ? 330 : 392;
@@ -60,6 +60,11 @@ export function sound(
   if (type === 'clear') {
     [0, 4, 7, 12, 16, 19].forEach((step, i) => tone(save, t, base * Math.pow(2, step / 12), 0.3, i * 0.085, 0.08));
     tone(save, t, base * 0.5, 0.45, 0.51, 0.055);
+  }
+  if (type === 'SSR' || type === 'UR') {
+    const notes = type === 'UR' ? [0, 7, 12, 16, 19, 24, 19, 24] : [0, 4, 7, 12, 19];
+    notes.forEach((step, i) => tone(save, t, base * 2 ** (step / 12), 0.36, i * 0.09, 0.055));
+    tone(save, t, base / 2, 0.62, 0, 0.05);
   }
   if (type === 'reward') {
     [0, 4, 7, 12].forEach((step, i) => tone(save, t, base * Math.pow(2, step / 12), 0.25, i * 0.075, 0.07));

@@ -267,7 +267,7 @@ function wardrobe() {
   <div class="outfit-grid">${UNLOCKS.map((_, variant) => {
     const owned = isEarned(save, save.theme, variant);
     const selected = activeVariant() === variant;
-    return `<button type="button" data-rank="${rarity[variant]}" class="outfit ${selected ? 'selected' : ''} ${!owned ? 'unowned' : ''}" data-outfit="${variant}" aria-label="${rarity[variant]} ${esc(variantName(currentTheme, variant))}、${selected ? '使用中' : unlockText(save, save.theme, variant)}"><span class="outfit-actor">${actorBadge(currentTheme, variant)}</span><b>${esc(variantName(currentTheme, variant))}</b><small>${selected ? '使用中' : owned ? '選ぶ' : unlockText(save, save.theme, variant)}</small><i class="outfit-type">${rarity[variant]}</i></button>`;
+    return `<button type="button" data-rank="${rarity[variant]}" class="outfit ${selected ? 'selected' : ''} ${!owned ? 'unowned' : ''}" data-outfit="${variant}" aria-label="${rarity[variant]} ${esc(variantName(currentTheme, variant))}、${selected ? '使用中' : unlockText(save, save.theme, variant)}"><span class="outfit-actor">${actorBadge(currentTheme, variant)}</span><b>${esc(variantName(currentTheme, variant))}</b><small>${selected ? '使用中' : owned ? '選ぶ' : unlockText(save, save.theme, variant)}</small><i aria-hidden="true" class="grade-pips">${"◆".repeat(["N","R","SR","SSR","UR"].indexOf(rarity[variant])+1)}</i><i class="outfit-type">${rarity[variant]}</i></button>`;
   }).join('')}</div>
   ${outfitMissions()}</div>${nav()}`;
 }
@@ -286,7 +286,7 @@ function records() {
 function play() {
   const g = game!;
   const n = g.puzzle.number;
-  return `<div class="play-screen"><div class="play-atmosphere" style="background-image:linear-gradient(180deg,transparent,#07101c),url('${import.meta.env.BASE_URL}retro/${currentTheme.image}.png')"></div><header class="play-top"><button type="button" class="back" data-action="leave" aria-label="メニューに戻る">‹</button><div><small>${g.dailyDate ? '今日の1問' : difficulty[g.puzzle.level]}</small><b>STAGE ${pad(n)}</b></div><button type="button" class="icon-button" data-action="help" aria-label="あそびかた">?</button></header><div class="play-body"><div class="play-status"><span class="hearts" id="hearts" aria-label="残りライフ ${g.lives}">${'♥'.repeat(g.lives)}<span>${'♥'.repeat(3 - g.lives)}</span></span><span class="play-clock" id="clock">${fmt(g.over ? g.elapsed : Math.floor((Date.now() - g.started) / 1000))}</span><span class="score" id="score">${g.score.toLocaleString()} PTS</span></div><div class="combo-hud ${g.combo >= 3 ? 'on' : ''}" id="combo-hud" aria-live="polite">${g.combo >= 3 ? `${g.combo} COMBO · ${g.combo >= 10 ? 'FEVER' : 'いい流れ！'}` : ''}</div><div class="board-frame"><svg id="puzzle-board" viewBox="0 0 ${boardSize(g)} ${boardSize(g)}" role="img" aria-label="頂点から頂点へなぞって輪を完成させるパズル盤面">${boardMarkup(g, currentTheme, activeVariant(), hint, activeHead ?? lastHead, wrongEdge)}</svg></div><div class="play-progress"><span id="progress-label">${totalLines(g)} / ${requiredLines(g.puzzle)} 本</span><div><span id="progress-bar" style="width:${(totalLines(g) / requiredLines(g.puzzle)) * 100}%"></span></div></div><p class="play-instruction">点から点へなぞる · 来た道を戻すと消える · タップで×</p><div class="play-actions"><button type="button" data-action="undo">↶ <span>もどす</span></button><button type="button" data-action="hint">✧ <span id="hint-label">ヒント ${save.hintTokens}</span></button><button type="button" data-action="retry">⟳ <span>やり直す</span></button></div></div></div>${overlay === 'help' ? popup() : overlayMarkup()}`;
+  return `<div class="play-screen"><div class="play-atmosphere" style="background-image:linear-gradient(180deg,transparent,#07101c),url('${import.meta.env.BASE_URL}retro/${currentTheme.image}.png')"></div><header class="play-top"><button type="button" class="back" data-action="leave" aria-label="メニューに戻る">‹</button><div><small>${g.dailyDate ? '今日の1問' : difficulty[g.puzzle.level]}</small><b>STAGE ${pad(n)}</b></div><button type="button" class="icon-button" data-action="help" aria-label="あそびかた">?</button></header><div class="play-body"><div class="play-status"><span class="hearts" id="hearts" aria-label="残りライフ ${g.lives}">${'♥'.repeat(g.lives)}<span>${'♥'.repeat(3 - g.lives)}</span></span><span class="play-clock" id="clock">${fmt(g.over ? g.elapsed : Math.floor((Date.now() - g.started) / 1000))}</span><span class="score" id="score">${g.score.toLocaleString()} PTS</span></div><div class="combo-hud ${g.combo >= 3 ? 'on' : ''}" id="combo-hud" aria-live="polite">${g.combo >= 3 ? `${g.combo} COMBO · ${g.combo >= 10 ? 'FEVER' : 'いい流れ！'}` : ''}</div><div class="board-frame" data-rank="${rarity[activeVariant()]}"><svg id="puzzle-board" viewBox="0 0 ${boardSize(g)} ${boardSize(g)}" role="img" aria-label="頂点から頂点へなぞって輪を完成させるパズル盤面">${boardMarkup(g, currentTheme, activeVariant(), hint, activeHead ?? lastHead, wrongEdge)}</svg></div><div class="play-progress"><span id="progress-label">${totalLines(g)} / ${requiredLines(g.puzzle)} 本</span><div><span id="progress-bar" style="width:${(totalLines(g) / requiredLines(g.puzzle)) * 100}%"></span></div></div><p class="play-instruction">点から点へなぞる · 来た道を戻すと消える · タップで×</p><div class="play-actions"><button type="button" data-action="undo">↶ <span>もどす</span></button><button type="button" data-action="hint">✧ <span id="hint-label">ヒント ${save.hintTokens}</span></button><button type="button" data-action="retry">⟳ <span>やり直す</span></button></div></div></div>${overlay === 'help' ? popup() : overlayMarkup()}`;
 }
 
 function overlayMarkup() {
@@ -499,8 +499,44 @@ function finishGame() {
     if (game === g) {
       overlay = 'clear';
       render();
+      revealOutfits();
     }
   }, save.reduceMotion ? 180 : 900);
+}
+
+// One skippable reveal per premium reward, highest rank first.
+function revealOutfits() {
+  const queue = unlockedOutfits.filter(v => ['SSR', 'UR'].includes(rarity[v]))
+    .sort((a,b) => Number(rarity[b] === 'UR') - Number(rarity[a] === 'UR'));
+  if (!queue.length) return;
+  const panel = document.createElement('dialog');
+  panel.className = 'prize-dialog reveal';
+  panel.setAttribute('aria-labelledby', 'prize-name');
+  panel.onclose = () => panel.remove();
+  const show = () => {
+    const v = queue.shift();
+    if (v === undefined) { panel.close(); return; }
+    const rank = rarity[v];
+    panel.dataset.rank = rank;
+    panel.innerHTML = `<small>新しい衣装を獲得！</small>
+      <div class="relic"><i aria-hidden="true"></i>${actorBadge(currentTheme,v)}</div>
+      <strong>${rank}</strong><h2 id="prize-name">${esc(variantName(currentTheme,v))}</h2>
+      <button class="primary wide">この衣装を着る</button>
+      <button class="quiet">${queue.length ? '次の衣装を見る' : 'クリア結果へ'}</button>`;
+    panel.querySelector('button')!.onclick = () => {
+      save.outfits[save.theme] = v;
+      if (!persist(save)) toast('衣装の設定を保存できませんでした');
+      render();
+      show();
+    };
+    panel.querySelector<HTMLButtonElement>('.quiet')!.onclick = show;
+    if (!panel.open) panel.showModal();
+    panel.querySelector('button')!.focus();
+    sound(save, currentTheme, rank === 'UR' ? 'UR' : 'SSR');
+    if (!save.reduceMotion) vibrate(rank === 'UR' ? [25,45,25,45,40] : [18,40,25]);
+  };
+  document.body.append(panel);
+  show();
 }
 
 function strokeEffect(svg: SVGSVGElement, v: Vertex, combo: number) {
@@ -515,6 +551,7 @@ function strokeEffect(svg: SVGSVGElement, v: Vertex, combo: number) {
   for (let i = 0; i < Math.min(13, 6 + combo); i++) {
     const spark = document.createElement('i');
     spark.className = 'stroke-spark';
+    spark.style.setProperty('--hue', String((i * 69 + combo * 24) % 360));
     spark.style.left = `${x}px`;
     spark.style.top = `${y}px`;
     spark.style.setProperty('--dx', `${Math.cos(i * 2.4) * (14 + (i % 3) * 8)}px`);
@@ -773,7 +810,7 @@ app.addEventListener('click', e => {
       sound(save,t,'reward');vibrate([12,25,12]);render();
       const panel=document.createElement('dialog');
       panel.className='prize-dialog';
-      panel.innerHTML=`<span class="eyebrow">NEW · ${t.name}</span><div>${actorBadge(t,v)}</div><h2>${variantName(t,v)} を獲得！</h2><p>${reward.price?'✦ '+reward.price+' 使用':'本日の無料分'} · 残り ✦ ${save.coins}</p><button class="primary wide">この姿で遊ぶ</button><button class="quiet">閉じる</button>`;
+      panel.innerHTML=`<span class="eyebrow">NEW · ${rarity[v]} · ${t.name}</span><div>${actorBadge(t,v)}</div><h2>${variantName(t,v)} を獲得！</h2><p>${reward.price?'✦ '+reward.price+' 使用':'本日の無料分'} · 残り ✦ ${save.coins}</p><button class="primary wide">この姿で遊ぶ</button><button class="quiet">閉じる</button>`;
       document.body.append(panel);
       panel.onclose=()=>panel.remove();
       panel.querySelector('button')!.onclick=()=>{panel.close();if(left(t.id))return;save.outfits[t.id]=v;tab='home';setTheme(t.id);window.scrollTo(0,0);};
