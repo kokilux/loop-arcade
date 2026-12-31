@@ -1,6 +1,6 @@
 import type { Theme } from './data';
 import { allEdges, edgeKey, hasLine, type Edge, type Game } from './logic';
-import { colors } from './cosmetics';
+import { colors, rarity } from './cosmetics';
 
 export const CELL = 44;
 export const PAD = 18;
@@ -104,7 +104,12 @@ function actor(t: Theme, x: number, y: number, variant = 0, angle = 0) {
           : variant === 5
             ? `<path d="M-12 -15l5 4 7 -6 7 6 5 -4 -2 9h-20z" fill="${b}" stroke="${a}" stroke-width="1"/>`
             : '';
-  return `<g class="board-actor" transform="translate(${x} ${y}) rotate(${angle})">${shapes[t.kind]}${accessory}<path d="M-3 -5L0 -9L3 -5L0 -1Z" fill="${b}"/><circle cx="6" cy="-3" r="1.9" fill="${t.background}"/><circle cx="6" cy="3" r="1.9" fill="${t.background}"/></g>`;
+  const halo = rarity[variant] === 'UR'
+    ? '<g class="prism-orbit"><circle r="18" fill="none" stroke="#93ffff" stroke-width="2" stroke-dasharray="19 9.27"/><path fill="#ff90dd" d="M-19 -5L-15 0L-19 5L-23 0ZM19 -5L23 0L19 5L15 0Z"/></g>'
+    : rarity[variant] === 'SSR'
+      ? '<path fill="#ffdb69" stroke="#fff6ce" d="M-18 -5L-16 -2L-12 0L-16 2L-18 6L-20 2L-23 0L-20 -2ZM12 -16L14 -12L18 -10L14 -8L12 -4L10 -8L6 -10L10 -12Z"/>'
+      : '';
+  return `<g class="board-actor" transform="translate(${x} ${y}) rotate(${angle})">${shapes[t.kind]}${accessory}${halo}<path d="M-3 -5L0 -9L3 -5L0 -1Z" fill="${b}"/><circle cx="6" cy="-3" r="1.9" fill="${t.background}"/><circle cx="6" cy="3" r="1.9" fill="${t.background}"/></g>`;
 }
 
 export function actorBadge(t: Theme, variant = 0) {
@@ -148,7 +153,7 @@ function marker(t: Theme, e: Edge, auto: boolean, variant: number) {
 
 function traceMotif(t: Theme, e: Edge, variant: number) {
   const { x, y } = xy(e);
-  const accent = colors(t, variant).secondary;
+  const accent = variant === 5 ? '#884900' : colors(t, variant).secondary;
   if (variant === 3) {
     return `<g transform="translate(${x} ${y})"><circle r="6" stroke="${accent}" stroke-width="1.5" fill="none"/><circle cx="5" cy="-4" r="2" fill="${accent}"/></g>`;
   }
@@ -226,9 +231,17 @@ export function boardMarkup(
     if (g.auto.has(edgeKey(e))) html += marker(t, e, true, variant);
     if (g.manual.has(edgeKey(e))) html += marker(t, e, false, variant);
   }
+  const rank = rarity[variant];
+  const premium = rank === 'UR' || rank === 'SSR';
+  const trail = rank === 'UR' ? 'url(#prism-trail)' : rank === 'SSR' ? '#ffcd56' : color;
+  if (rank === 'UR') {
+    html += `<defs><linearGradient id="prism-trail" gradientUnits="userSpaceOnUse" x2="72" y2="72" spreadMethod="reflect"><stop stop-color="#ff86ce"/><stop offset=".36" stop-color="#ffe98f"/><stop offset=".7" stop-color="#77fff6"/><stop offset="1" stop-color="#b99aff"/></linearGradient></defs>`;
+  }
   for (const e of allEdges(g.puzzle)) {
     if (hasLine(g, e)) {
-      html += `<path d="${segment(e)}" stroke="${color}" stroke-width="17" opacity=".16" stroke-linecap="round"/><path d="${segment(e)}" stroke="${t.background}" stroke-width="11" stroke-linecap="round"/><path d="${segment(e)}" stroke="${color}" stroke-width="8" stroke-linecap="round"/>${traceMotif(t, e, variant)}`;
+      html += `<path d="${segment(e)}" stroke="${color}" stroke-width="17" opacity=".16" stroke-linecap="round"/><path d="${segment(e)}" stroke="${t.background}" stroke-width="11" stroke-linecap="round"/><path d="${segment(e)}" stroke="${trail}" stroke-width="8" stroke-linecap="round"/>`;
+      if (premium) html += `<path class="trail-light" d="${segment(e)}" stroke="#fff" stroke-width="2" stroke-dasharray="${rank === 'UR' ? '7 15' : '2 20'}" stroke-linecap="round"/>`;
+      html += `${traceMotif(t, e, variant)}`;
     }
   }
   if (wrong) {
