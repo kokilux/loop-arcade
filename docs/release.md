@@ -14,3 +14,8 @@
 - [ ] 記録から規約とサポートへ移動して戻る。公開リンクを未ログインで検証。実機の通信記録・依存SDK・ライセンスを確認。
 
 [Apple提出要件](https://developer.apple.com/support/upcoming-requirements/) · [審査](https://developer.apple.com/app-store/review/guidelines/) · [画像寸法](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) · [プライバシー](https://developer.apple.com/app-store/app-privacy-details/)
+
+## アプリ内課金：初回提出前の設定
+- 有料アプリ契約、税務・銀行情報、App IDとXcodeのIn-App Purchase対応を確認。App Store Connectで非消耗型「全テーマパス」を作成。商品IDは com.kokilux.looparcade.allthemes 。価格案は日本480円、実際の表示はStoreKitから取得。説明「全10テーマをすぐに解放。衣装やコインは含みません。」。公開地域、日本語、審査用購入画面のスクリーンショットを登録し初回はアプリと併せて審査に提出。
+- 新規セーブでテーマ画面に進む。購入成功・キャンセル・承認待ちから承認・返金・再インストールと復元・オフライン・商品未登録をSandboxとTestFlightで確認。旧セーブと65問以上の利用者には重複販売しない。アプリ内課金の権利だけを復元し、コインや抽選を販売しない。
+- 初回3テーマ、2/5/10/18/30/45/65問で1つずつ解放。毎日1回無料、追加120コイン（初クリア4問相当）。抽選は解放済みテーマの180/350コイン衣装の未所持分を等確率で選択。プレイ実績衣装は対象外。年齢区分でランダム報酬に関する設問を確認。課金なしとの旧説明を使用しない。

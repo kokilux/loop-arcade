@@ -1,6 +1,6 @@
 # ループアーケード｜初回申請シート
 
-## 1. 登録候補（日本語・日本先行、無料、広告・課金なし）
+## 1. 登録候補（日本語・日本先行、無料、広告なし・任意の買い切りあり）
 - 名前：ループアーケード
 - サブタイトル：数字をヒントに、ひとつの輪を描く全100問
 - カテゴリ：ゲーム → パズル／ボード
@@ -20,6 +20,8 @@
 ・入門から達人まで5段階、全100問。今日の1問や、ヒントなし・ノーミスの星3つにも挑戦できます。  
 ・液晶風の盤面や星空の防衛戦など、10のテーマと60種類の姿を収録。テーマを変えても進行は共通です。
 
+3テーマからスタート。残り7テーマは異なる問題のクリア数に応じて無料で解放できます。すぐに全テーマを使いたい方には、任意の買い切りパスもあります。きせかえガチャは毎日1回無料で、追加分にはゲーム内で獲得したコインを使います。
+
 アカウント登録は不要。パズルはオフラインでも遊べます。途中の1問とクリア記録は、この端末に保存されます。
 
 ## 3. 公開URL
@@ -30,7 +32,7 @@
 - 公開窓口：https://github.com/kokilux/loop-arcade/issues （個人情報を投稿させない。非公開窓口があれば追加推奨）
 
 ## 4. App Review Notes
-No account or demo credentials are required. Launch the app and tap はじめる to start Stage 01. Drag between adjacent dots to draw a line. Tap an empty edge to mark it with an X. Each number is the required number of surrounding edges. Complete a single loop without branches. A wrong edge costs one of three hearts. Retry is free and unlimited. The hint button highlights a valid edge. Use the back arrow and 途中から再開 to restore the current puzzle. The 記録 tab contains help, support and privacy information. All 100 puzzles and theme assets are bundled. Sharing is optional and opens the system share sheet. Coins and outfits are earned only through gameplay and daily rewards. No purchase, ads, or tracking.
+No account or demo credentials are required. Launch the app and tap はじめる to start Stage 01. Drag between adjacent dots to draw a line. Tap an empty edge to mark it with an X. Each number is the required number of surrounding edges. Complete a single loop without branches. A wrong edge costs one of three hearts. Retry is free and unlimited. The hint button highlights a valid edge. Use the back arrow and 途中から再開 to restore the current puzzle. The 記録 tab contains help, support and privacy information. All 100 puzzles and theme assets are bundled. Sharing is optional and opens the system share sheet. Coins and outfits are earned only through gameplay and daily rewards. No ads or tracking. On a clean install, tap テーマ to buy the non-consumable 全テーマパス or tap 購入を復元 to restore. It only unlocks the seven remaining themes early. All ten themes are also available through normal play. Legacy players retain access. The きせかえ tab offers one daily free random cosmetic and extra draws for earned-only coins. No currency or draws are sold. Each listed unowned item is equally likely; odds are shown before drawing.
 
 ## 5. 提出者だけが入力する項目（リポジトリに書かない）
 - 権利者の正式名・初回公開年、販売者名、審査連絡先の氏名・電話・メール、契約、配信地域、公開方法。個人の連絡先や秘密鍵をコミットしない。

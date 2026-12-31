@@ -1,3 +1,5 @@
+import { cost, draw, pool, remaining } from './economy';
+import { ios, shop } from './shop';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Share } from '@capacitor/share';
@@ -87,7 +89,44 @@ function nextOutfitGoal() {
   return 'この世界のプレイ報酬をコンプリート！';
 }
 
+let pass=false, price='', busy=false;
+let opened='';
+const left=(id:ThemeId)=>remaining(save,id,pass);
+function shopCard() {
+  if(!ios || save.legacyThemes) return '';
+  const count=THEMES.filter(t=>left(t.id)>0).length;
+  if(pass) return '<p class="subcopy">全テーマパス · 購入済み</p>';
+  if(!count) return '';
+  return `<section class="capsule"><b>全テーマパス</b><p>残り${count}テーマをすぐに解放。プレイでもすべて解放できます。衣装・コインは含みません。</p>
+    ${price ? `<button class="primary wide" data-action="purchase" ${busy?'disabled':''}>買い切り · ${esc(price)}</button>` : '<small>現在、価格を取得できません</small>'}
+    <button class="text-link" data-action="restore" ${busy?'disabled':''}>購入を復元</button></section>`;
+}
+async function syncShop(action:'state'|'purchase'|'restore'='state') {
+  if(!ios || busy) return;
+  busy=true;
+  document.querySelectorAll<HTMLButtonElement>('[data-action="purchase"],[data-action="restore"]').forEach(b=>b.disabled=true);
+  try {
+    const result=action==='state'?await shop.state({catalog:true}):await shop[action]();
+    pass=result.unlocked;
+    if(action==='state') price=result.price || '';
+    if(!pass && left(save.theme) && !game) {
+      save.theme=THEMES[0].id;currentTheme=THEMES[0];persist(save);
+    }
+    if(action!=='state' && result.status!=='cancelled') toast(pass?'全テーマを解放しました':result.status==='pending'?'承認待ちです':'復元できる購入はありません');
+  } catch { if(action!=='state') toast('ストアに接続できません。もう一度お試しください'); }
+  finally { busy=false; if(!game && overlay==='none' && (tab==='themes'||tab==='wardrobe'||tab==='home')) render(); }
+}
+function gacha() {
+  const items=pool(save,pass),free=!save.drawDate || save.drawDate<tokyoDate();
+  const available=items.length && (free||save.coins>=cost);
+  return `<section class="capsule"><span class="eyebrow">ARCADE CAPSULE</span>
+    <h2>きせかえガチャ</h2><p>解放したテーマの未所持衣装が必ず1つ。重複なし。</p>
+    ${items.length?`<details><summary>対象と確率 · 残り${items.length}種類</summary><p>各 1/${items.length}（約${(100/items.length).toFixed(2)}%）</p>${items.map(({t,v})=>`<span class="prize">${actorBadge(t,v)}${t.name} · ${variantName(t,v)}</span>`).join('')}</details>`:''}
+    <button class="primary wide" data-action="draw" ${available?'':'disabled'}>${!items.length?'対象の衣装をコンプリート':free?'今日の無料ガチャ':available?'1回引く · ✦ '+cost:'あと ✦ '+(cost-save.coins)+' 必要'}</button>
+    <small>毎日0時（日本時間）に無料分が復活 · コインはプレイ報酬のみ</small></section>`;
+}
 function setTheme(id: ThemeId) {
+  if(left(id)){ toast(`あと${left(id)}問クリアで解放`);return; }
   save.theme = id;
   currentTheme = byTheme(id);
   persist(save);
@@ -175,6 +214,7 @@ function home() {
       <button type="button" class="progress-cabinet" data-tab="stages" aria-label="${count}問クリア。ステージを選ぶ"><span class="cabinet-head">STAGE MAP <b>→</b></span><span class="cabinet-track">${lights}</span><span class="cabinet-foot"><strong>${count}<small>/100</small></strong><span>問クリア<br>ステージを選ぶ</span></span></button>
       <div class="ticket-cabinet" aria-label="ヒント ${save.hintTokens}枚"><span class="cabinet-head">HINT PASS</span><span class="ticket-stack" aria-hidden="true">${Array.from({ length: Math.min(3, Math.max(1, save.hintTokens)) }, (_, i) => `<i class="ticket-art ${save.hintTokens ? '' : 'empty'}" style="--ticket:${i}">✧</i>`).join('')}</span><span class="ticket-caption"><b>${save.hintTokens}</b> 枚のヒント</span></div>
     </section>
+    ${(!save.drawDate || save.drawDate<today) && pool(save,pass).length?'<button class="free-draw" data-tab="wardrobe">きせかえガチャ · 本日1回無料 →</button>':''}
     <section class="section-head"><h2>今日のプレイ</h2><span>${today.replaceAll('-', '.')}</span></section><button type="button" class="daily card" data-action="daily"><span class="daily-icon">◎</span><span><b>今日の1問 <em>STAGE ${pad(daily)}</em></b><small>${done ? 'クリア済み · 何度でも挑戦' : '今日だけ全員同じ問題 · クリアで +50 ✦'}</small></span><span class="chevron">→</span></button><button type="button" class="login card ${status.canClaim ? 'claimable' : ''}" data-action="login"><span class="daily-icon">✦</span><span><b>ログインボーナス <em>${status.canClaim ? `${status.day}日目` : '受け取り済み'}</em></b><small>${status.canClaim ? '今日の報酬を受け取る' : '明日また受け取れます'}</small></span><span class="chevron">${status.canClaim ? '受け取る' : '✓'}</span></button><section class="section-head"><h2>10のレトロ世界</h2><button type="button" class="text-link" data-tab="themes">すべて見る →</button></section><div class="theme-peek">${THEMES.slice(0, 3)
       .map(t => `<button type="button" data-theme="${t.id}" class="peek"><img src="${import.meta.env.BASE_URL}retro/${t.image}.png" alt=""/><b>${esc(t.name)}</b></button>`)
       .join('')}</div></div>${nav()}`;
@@ -198,16 +238,16 @@ function stages() {
 }
 
 function themes() {
-  return `${header()}<div class="content"><div class="page-title"><div><span class="eyebrow">TEN WORLDS · ONE HUNDRED PUZZLES</span><h1>テーマ</h1></div></div><p class="subcopy">相棒ピコが10の姿に変身。盤面、線、×、音も変わります。進行は共通。</p><div class="theme-list">${THEMES.map(
+  return `${header()}<div class="content"><div class="page-title"><div><span class="eyebrow">TEN WORLDS · ONE HUNDRED PUZZLES</span><h1>テーマ</h1></div></div><p class="subcopy">異なる問題をクリアして解放。全テーマで進行は共通です。</p>${shopCard()}<div class="theme-list">${THEMES.map(
     (t, i) =>
-      `<button type="button" class="theme-card ${save.theme === t.id ? 'selected' : ''}" data-theme="${t.id}"><img src="${import.meta.env.BASE_URL}retro/${t.image}.png" alt="" loading="lazy"/><span class="theme-info"><small>WORLD ${pad(i + 1)}</small><b>${esc(t.name)}</b><span>${esc(t.tag)}</span><span class="actor-label">${actorBadge(t, save.outfits[t.id] || 0)} ${esc(t.actor)}</span></span><span class="theme-select">${save.theme === t.id ? '選択中' : '選ぶ'}</span></button>`
+      `<button type="button" class="theme-card ${left(t.id)?'sealed':''} ${save.theme === t.id ? 'selected' : ''}" data-theme="${t.id}"><img src="${import.meta.env.BASE_URL}retro/${t.image}.png" alt="" loading="lazy"/><span class="theme-info"><small>WORLD ${pad(i + 1)}</small><b>${esc(t.name)}</b><span>${esc(t.tag)}</span><span class="actor-label">${actorBadge(t, save.outfits[t.id] || 0)} ${esc(t.actor)}</span></span><span class="theme-select">${left(t.id)?'あと'+left(t.id)+'問':save.theme === t.id ? '選択中' : '選ぶ'}</span></button>`
   ).join('')}</div></div>${nav()}`;
 }
 
 function wardrobe() {
   const wins = save.themeWins[save.theme] || 0;
   const perfect = save.themePerfects[save.theme] || 0;
-  return `${header()}<div class="content"><div class="page-title"><div><span class="eyebrow">60 LOOKS · 10 WORLDS</span><h1>きせかえ</h1></div></div><p class="subcopy">相棒と線と×の姿が変わる。プレイの記録で新しい姿を解放しよう。</p>
+  return `${header()}<div class="content"><div class="page-title"><div><span class="eyebrow">60 LOOKS · 10 WORLDS</span><h1>きせかえ</h1></div></div><p class="subcopy">相棒と線と×の姿が変わります。</p>${gacha()}
   <div class="wardrobe-preview"><div class="preview-glow">${actorBadge(currentTheme, activeVariant())}</div><span>${esc(variantName(currentTheme, activeVariant()))}</span><small>${esc(currentTheme.name)} · ${esc(currentTheme.actor)}</small></div>
   <div class="wardrobe-milestones"><span>この世界で <b>${wins} 回クリア</b></span><span><b>${perfect} 回★3</b></span></div>
   <div class="section-head"><h2>${esc(currentTheme.name)} の6つの姿</h2><button type="button" class="text-link" data-tab="themes">テーマ変更 →</button></div>
@@ -250,6 +290,7 @@ function overlayMarkup() {
       <div class="score-reveal"><small>${clearBest ? 'NEW BEST · ' : 'FINISH SCORE'}</small><strong>${score.toLocaleString()}</strong><span>PTS</span></div>
       <div class="result-detail"><span><small>タイム</small><b>${fmt(g.elapsed)}</b></span><span><small>最大コンボ</small><b>${g.maxCombo} 本</b></span><span><small>ミス</small><b>${g.mistakes} 回</b></span><span><small>ヒント</small><b>${g.hintsUsed} 回</b></span></div>
       <div class="reward-card"><span class="reward-gem">✦</span><span><b>クリア報酬 +${completionReward}</b><small>${clearFirst ? '初クリアボーナスを獲得' : '再挑戦の報酬を獲得'}</small></span></div>
+      ${opened ? `<button class="free-draw" data-tab="themes">新テーマ「${opened}」解放 →</button>` : ''}
       ${unlockedOutfits.length ? `<div class="unlock-card"><span>✧ 新しい姿を解放！</span><b>${unlockedOutfits.map(v => esc(variantName(currentTheme, v))).join('・')}</b><button type="button" data-tab="wardrobe">きせかえを見る →</button></div>` : `<p class="next-milestone">${next} · ${esc(nextOutfitGoal())}</p>`}
       <button type="button" class="primary wide" data-action="next">${n === 100 ? 'メニューへ' : '次のステージへ →'}</button><div class="result-links"><button type="button" data-action="share">結果をシェア</button><button type="button" data-action="leave">メニューへ</button></div>
     </section></div>`;
@@ -282,6 +323,7 @@ function popup() {
 }
 
 function render() {
+  if(!game && left(save.theme)) { save.theme=THEMES[0].id;currentTheme=THEMES[0];persist(save); }
   document.documentElement.style.setProperty('--accent', currentTheme.primary);
   document.documentElement.style.setProperty('--secondary', currentTheme.secondary);
   document.documentElement.style.setProperty('--theme-bg', currentTheme.background);
@@ -400,6 +442,7 @@ function finishGame() {
   const score = finalScore(g);
   const star = stars(g);
   const previous = save.records[n];
+  const locked = THEMES.filter(t=>left(t.id));
   clearFirst = !previous;
   clearBest = !previous || score > previous.bestScore;
   const earnedBefore = [3, 4, 5].map(v => isEarned(save, save.theme, v));
@@ -408,6 +451,7 @@ function finishGame() {
     bestTime: previous?.bestTime ? Math.min(g.elapsed, previous.bestTime) : g.elapsed,
     bestScore: Math.max(score, previous?.bestScore || 0)
   };
+  opened=locked.find(t=>!left(t.id))?.name || '';
   save.themeWins[save.theme] = (save.themeWins[save.theme] || 0) + 1;
   if (star === 3) save.themePerfects[save.theme] = (save.themePerfects[save.theme] || 0) + 1;
   unlockedOutfits = [3, 4, 5].filter((v, i) => !earnedBefore[i] && isEarned(save, save.theme, v));
@@ -702,6 +746,28 @@ app.addEventListener('click', e => {
     return;
   }
   switch (button.dataset.action) {
+    case 'purchase':
+    case 'restore':
+      if(ios && !busy && tab==='themes') void syncShop(button.dataset.action);
+      break;
+    case 'draw': {
+      if(tab!=='wardrobe' || document.querySelector('dialog[open]')) break;
+      const reward=draw(save,tokyoDate(),pass);
+      if(!reward){render();break;}
+      if(!persist(reward.next)){toast('保存できませんでした。コインは消費していません');break;}
+      save=reward.next;
+      const {t,v}=reward.item;
+      sound(save,t,'reward');vibrate([12,25,12]);render();
+      const panel=document.createElement('dialog');
+      panel.className='prize-dialog';
+      panel.innerHTML=`<span class="eyebrow">NEW · ${t.name}</span><div>${actorBadge(t,v)}</div><h2>${variantName(t,v)} を獲得！</h2><p>${reward.price?'✦ '+reward.price+' 使用':'本日の無料分'} · 残り ✦ ${save.coins}</p><button class="primary wide">この姿で遊ぶ</button><button class="quiet">閉じる</button>`;
+      document.body.append(panel);
+      panel.onclose=()=>panel.remove();
+      panel.querySelector('button')!.onclick=()=>{panel.close();if(left(t.id))return;save.outfits[t.id]=v;tab='home';setTheme(t.id);window.scrollTo(0,0);};
+      panel.querySelector<HTMLButtonElement>('.quiet')!.onclick=()=>panel.close();
+      panel.showModal();
+      break;
+    }
     case 'continue':
       { const resume=readSession();
         if (!resume) start(nextStage());
@@ -843,6 +909,12 @@ async function init() {
   }
 
   save = loadSave(puzzles);
+  if(ios) {
+    void shop.addListener('changed',()=>void syncShop()).catch(()=>{});
+    void App.addListener('appStateChange',({isActive})=>{if(isActive)void syncShop();});
+    try { pass=(await shop.state()).unlocked; } catch { pass=false; }
+  }
+  if(left(save.theme)) save.theme=THEMES[0].id;
   save.visits++;
   persist(save);
   currentTheme = byTheme(save.theme);
@@ -850,7 +922,7 @@ async function init() {
   const params = new URLSearchParams(location.search);
   const requested = Number(params.get('stage'));
   const requestedTheme = params.get('theme');
-  if (requestedTheme && THEMES.some(t => t.id === requestedTheme)) {
+  if (requestedTheme && THEMES.some(t => t.id === requestedTheme && !left(t.id))) {
     save.theme = requestedTheme as ThemeId;
     currentTheme = byTheme(save.theme);
   }
@@ -863,6 +935,7 @@ async function init() {
     render();
   }
 
+  if(ios && !save.legacyThemes) void syncShop();
   if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
     void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
   }

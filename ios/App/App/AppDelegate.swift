@@ -47,3 +47,76 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
 }
+
+import StoreKit
+
+class ArcadeViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(ArcadeShop())
+    }
+}
+
+@objc(ArcadeShop)
+final class ArcadeShop: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "ArcadeShop"
+    let jsName = "ArcadeShop"
+    let pluginMethods: [CAPPluginMethod] = ["state", "purchase", "restore"].map {
+        CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)
+    }
+    private let sku = "com.kokilux.looparcade.allthemes"
+    private var updates: Task<Void, Never>?
+
+    override func load() {
+        updates = Task { [weak self] in
+            for await event in StoreKit.Transaction.updates {
+                guard let self else { return }
+                guard case .verified(let transaction) = event, transaction.productID == self.sku else { continue }
+                await MainActor.run { self.notifyListeners("changed", data: [:]) }
+                await transaction.finish()
+            }
+        }
+    }
+    deinit { updates?.cancel() }
+
+    private func entitled() async -> Bool {
+        for await event in StoreKit.Transaction.currentEntitlements {
+            if case .verified(let t) = event, t.productID == sku, t.revocationDate == nil { return true }
+        }
+        return false
+    }
+    @objc func state(_ call: CAPPluginCall) {
+        Task {
+            var result: [String: Any] = ["unlocked": await entitled()]
+            if call.getBool("catalog") == true,
+               let product = try? await Product.products(for: [sku]).first {
+                result["price"] = product.displayPrice
+            }
+            call.resolve(result)
+        }
+    }
+    @objc func purchase(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            do {
+                if await entitled() { call.resolve(["unlocked": true]); return }
+                guard let product = try await Product.products(for: [sku]).first,
+                      product.type == .nonConsumable else { call.reject("Unavailable"); return }
+                switch try await product.purchase() {
+                case .success(.verified(let t)) where t.productID == sku && t.revocationDate == nil:
+                    call.resolve(["unlocked": true])
+                    await t.finish()
+                case .pending: call.resolve(["unlocked": false, "status": "pending"])
+                case .userCancelled: call.resolve(["unlocked": false, "status": "cancelled"])
+                default: call.reject("Not verified")
+                }
+            } catch { call.reject("Purchase failed") }
+        }
+    }
+    @objc func restore(_ call: CAPPluginCall) {
+        Task {
+            do {
+                try await AppStore.sync()
+                call.resolve(["unlocked": await entitled()])
+            } catch { call.reject("Restore failed") }
+        }
+    }
+}

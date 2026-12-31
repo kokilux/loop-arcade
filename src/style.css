@@ -1839,3 +1839,24 @@ p {
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+.capsule,.prize-dialog {
+  color:#f7faff; padding:18px; margin:0 0 16px; border:1px solid #5776a5; border-radius:20px;
+  background:radial-gradient(ellipse at top right,#314574,transparent 65%),#101e39;
+}
+.capsule p,.prize-dialog p { font-size:13px;line-height:1.65;color:#e0eaff;margin:8px 0 }
+.capsule h2 { margin:4px 0;font-size:21px }
+.capsule small { display:block;font-size:11px;line-height:1.7;color:#d6e1fc;margin-top:8px }
+.capsule summary,.capsule .text-link { cursor:pointer;padding:13px 0;color:#9deeff;font-size:14px;min-height:44px }
+.capsule .primary:disabled { background:#344362;color:#d8e0ee;box-shadow:none }
+.prize { display:flex;align-items:center;gap:10px;font-size:13px;padding:4px 0 }
+.prize svg { width:32px;height:32px }
+.prize-dialog { margin:auto;width:min(88vw,360px);text-align:center;padding:26px 20px;box-shadow:0 16px 60px #0009 }
+.prize-dialog::backdrop { background:#030917d9;backdrop-filter:blur(6px) }
+.prize-dialog svg { width:108px;filter:drop-shadow(0 0 14px #79cbff75);animation:popPrize .42s ease-out }
+.prize-dialog .quiet { margin-top:10px;min-height:44px }
+.prize-dialog h2 {font-size:20px}
+@keyframes popPrize { from {transform:scale(.4) rotate(-24deg);opacity:0} 70% {transform:scale(1.1)} to {transform:scale(1)} }
+.free-draw { display:block;width:100%;margin:12px 0;padding:13px 8px;color:#ffdf78;background:#23294b;border:1px solid #998154;border-radius:13px;font-weight:800;font-size:14px;min-height:46px }
+.theme-card.sealed img { filter:grayscale(.65);opacity:.46 }
+.theme-card.sealed .theme-select { color:#e0ecff;background:#192843;border:1px solid #657a96 }
