@@ -50,3 +50,8 @@ npm ci
 
 - **PWA**: `public/sw.js` がアプリシェルと `public/data/puzzles.json` をキャッシュし、ネットワーク優先＋キャッシュフォールバックでオフライン起動およびクエリ付き共有リンク (`?stage=...&theme=...`) に対応しています。
 - **Capacitor**: `npm run build` で生成された `dist/` を `npx cap sync` でネイティブプロジェクトへ同期できます。
+
+## iPhone / App Store
+
+Macで `npm ci` → `bash scripts/ios-simulator.sh` → `npm run ios:open`。
+[リリース手順・実機QA](docs/release.md) ｜ [申請文・審査メモ](docs/app-store.md) ｜ [プライバシー](docs/privacy.md) ｜ [サポート](docs/support.md)

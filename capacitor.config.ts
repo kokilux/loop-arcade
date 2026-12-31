@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'site.chatgpt.looparcade',
+  appId: 'com.kokilux.looparcade',
   appName: 'ループアーケード',
   webDir: 'dist'
 };

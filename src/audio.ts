@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import type { Theme } from './data';
 import type { Save } from './store';
 
@@ -65,6 +67,13 @@ export function sound(
 }
 
 export function vibrate(pattern: number | number[]) {
+  if (Capacitor.isNativePlatform()) {
+    const feedback = Array.isArray(pattern) && pattern[0]===60
+      ? Haptics.notification({type:NotificationType.Error})
+      : Haptics.impact({style:Array.isArray(pattern)?ImpactStyle.Medium:ImpactStyle.Light});
+    void feedback.catch(()=>{});
+    return;
+  }
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       navigator.vibrate(pattern);

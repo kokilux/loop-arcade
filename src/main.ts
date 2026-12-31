@@ -1,3 +1,7 @@
+import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { Share } from '@capacitor/share';
+import { restore, sessionKey, snapshot } from './session';
 import './style.css';
 import { THEMES, byTheme, difficulty, dailyNumber, tokyoDate, type Puzzle, type ThemeId } from './data';
 import { LOGIN_REWARDS, loadSave, persist, claimLogin, loginStatus, completed, type Save } from './store';
@@ -123,10 +127,40 @@ function nav() {
     .join('')}</nav>`;
 }
 
+function readSession() {
+  try { return restore(localStorage.getItem(sessionKey), puzzles); } catch { return null; }
+}
+let pausedAt = 0;
+function checkpoint() {
+  if (!game) return;
+  try {
+    const raw = snapshot(game,lastHead,hint,pausedAt || Date.now());
+    if (raw) localStorage.setItem(sessionKey,raw);
+    else localStorage.removeItem(sessionKey);
+  } catch { toast('途中経過を保存できませんでした'); }
+}
+function activity(active:boolean) {
+  if (!game || game.over) return;
+  if (!active && !pausedAt) {
+    pausedAt = Date.now();
+    activeHead = null;
+    checkpoint();
+  } else if (active && pausedAt && !document.hidden) {
+    game.started += Math.max(0, Date.now()-pausedAt);
+    pausedAt = 0;
+    render();
+  }
+}
+document.addEventListener('visibilitychange',()=>activity(!document.hidden));
+window.addEventListener('pagehide',()=>activity(false));
+window.addEventListener('pageshow',()=>activity(true));
+if (Capacitor.isNativePlatform()) void App.addListener('appStateChange',({isActive})=>activity(isActive));
+
 function hero() {
-  const n = nextStage();
+  const resume = readSession();
+  const n = resume?.game.puzzle.number ?? nextStage();
   const p = puzzles[n - 1];
-  return `<section class="hero"><img src="${import.meta.env.BASE_URL}retro/${currentTheme.image}.png" alt=""/><div class="hero-shade"></div><div class="hero-copy"><span class="eyebrow">NOW PLAYING · ${difficulty[p.level]}</span><h1>${esc(currentTheme.name)}</h1><p>${esc(currentTheme.tag)}</p><button type="button" class="primary" data-action="continue">つづきから <span>STAGE ${pad(n)} →</span></button></div></section>`;
+  return `<section class="hero"><img src="${import.meta.env.BASE_URL}retro/${currentTheme.image}.png" alt=""/><div class="hero-shade"></div><div class="hero-copy"><span class="eyebrow">NOW PLAYING · ${difficulty[p.level]}</span><h1>${esc(currentTheme.name)}</h1><p>${esc(currentTheme.tag)}</p><button type="button" class="primary" data-action="continue">${resume?'途中から再開':completed(save)?'つづきから':'はじめる'} <span>STAGE ${pad(n)} →</span></button></div></section>`;
 }
 
 function home() {
@@ -193,7 +227,7 @@ function records() {
       const count = Array.from({ length: 20 }, (_, k) => save.records[i * 20 + k + 1]).filter(Boolean).length;
       return `<div class="record-row"><span>${d}</span><div class="mini-progress"><span style="width:${count * 5}%"></span></div><b>${count}/20</b></div>`;
     })
-    .join('')}<div class="settings"><h2>設定</h2><button type="button" data-action="sound">サウンド <b>${save.sound ? 'オン' : 'オフ'}</b></button><button type="button" data-action="motion">動きの軽減 <b>${save.reduceMotion ? 'オン' : 'オフ'}</b></button><button type="button" data-action="help">あそびかた <b>→</b></button></div></div>${nav()}`;
+    .join('')}<div class="settings"><h2>設定</h2><button type="button" data-action="sound">サウンド <b>${save.sound ? 'オン' : 'オフ'}</b></button><button type="button" data-action="motion">動きの軽減 <b>${save.reduceMotion ? 'オン' : 'オフ'}</b></button><button type="button" data-action="help">あそびかた <b>→</b></button><a href="./support.html">サポート・お問い合わせ <b>→</b></a><a href="./privacy.html">プライバシーポリシー <b>→</b></a></div></div>${nav()}`;
 }
 
 function play() {
@@ -209,7 +243,7 @@ function overlayMarkup() {
   if (overlay === 'clear') {
     const score = finalScore(g);
     const rating = stars(g);
-    const next = n === 100 ? '全100問クリア！' : `次は STAGE ${pad(n + 1)}`;
+    const next = n === 100 ? (completed(save)===100?'全100問クリア！':'最終ステージクリア！') : `次は STAGE ${pad(n + 1)}`;
     return `<div class="modal-backdrop result-backdrop"><section class="result result-expanded" role="dialog" aria-modal="true" aria-label="ステージクリア">
       <span class="eyebrow">STAGE ${pad(n)} · ${difficulty[g.puzzle.level]}</span><div class="result-actor">${actorBadge(currentTheme, activeVariant())}</div>
       <h1>${clearFirst ? '初クリア！' : 'クリア！'}</h1><div class="stars" aria-label="★${rating}つ">${Array.from({ length: 3 }, (_, i) => `<span class="result-star ${i < rating ? 'earned' : ''}" style="--order:${i}">${i < rating ? '★' : '☆'}</span>`).join('')}</div>
@@ -266,6 +300,7 @@ function start(n: number, dailyDate?: string, challenge = false) {
     return;
   }
   clearTimers();
+  pausedAt=0;
   game = newGame(p, dailyDate, challenge);
   hint = null;
   wrongEdge = null;
@@ -274,6 +309,8 @@ function start(n: number, dailyDate?: string, challenge = false) {
   overlay = 'none';
   save.tutorialDone = true;
   persist(save);
+  checkpoint();
+  window.scrollTo(0,0);
   history.replaceState(null, '', location.pathname);
   render();
 }
@@ -327,7 +364,7 @@ function flashWrong(g: Game, e: Edge) {
     screen?.classList.remove('mistake-flash');
     frame?.classList.remove('mistake-shake');
     callout.remove();
-    if (g.over) {
+    if (g.over && !g.won) {
       overlay = 'over';
       render();
     } else {
@@ -351,6 +388,7 @@ function applyEdge(e: Edge): Move | null {
     vibrate(g.combo >= 10 ? [10, 18, 10] : 12);
     refreshBoard();
   }
+  if (g.over) checkpoint();
   if (result.kind === 'clear') finishGame();
   return result;
 }
@@ -531,6 +569,7 @@ function bindBoard() {
       vibrate([12, 25, 12]);
     }
     refreshBoard();
+    checkpoint();
   };
   svg.addEventListener('pointerup', e => endStroke(e));
   svg.addEventListener('pointercancel', e => endStroke(e, true));
@@ -539,10 +578,15 @@ function bindBoard() {
 async function shareResult() {
   if (!game) return;
   const g = game;
-  const url = new URL(location.href);
+  const url = new URL(Capacitor.isNativePlatform() ? 'https://snake-puzzle.erato-pj-5830.chatgpt.site/' : location.href);
   url.search = `?stage=${g.puzzle.number}&theme=${save.theme}`;
   const title = `ループアーケード STAGE ${pad(g.puzzle.number)} · ${'★'.repeat(stars(g))}`;
   const text = `${title}\n${fmt(g.elapsed)} / ${finalScore(g).toLocaleString()} PTS\nあなたもこの問題に挑戦！`;
+  if (Capacitor.isNativePlatform()) {
+    try { await Share.share({title,text,url:url.href}); }
+    catch (err) { if (!/cancel/i.test(String(err))) toast('共有できませんでした'); }
+    return;
+  }
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1080;
@@ -659,7 +703,14 @@ app.addEventListener('click', e => {
   }
   switch (button.dataset.action) {
     case 'continue':
-      start(nextStage());
+      { const resume=readSession();
+        if (!resume) start(nextStage());
+        else {
+          clearTimers(); pausedAt=0; wrongEdge=activeHead=null;
+          game=resume.game; lastHead=resume.head; hint=resume.hint;
+          overlay='none'; render(); window.scrollTo(0,0);
+        }
+      }
       break;
     case 'daily':
       start(dailyNumber(tokyoDate()), tokyoDate());
@@ -690,6 +741,7 @@ app.addEventListener('click', e => {
       render();
       break;
     case 'leave':
+      checkpoint();
       clearTimers();
       game = null;
       overlay = 'none';
@@ -697,6 +749,7 @@ app.addEventListener('click', e => {
       render();
       break;
     case 'retry':
+      if (game && !game.over && (totalLines(game) || game.mistakes || game.manual.size) && !window.confirm('この問題を最初からやり直しますか？')) break;
       if (game) start(game.puzzle.number, game.dailyDate, !!game.challenge);
       break;
     case 'next': {
@@ -717,6 +770,7 @@ app.addEventListener('click', e => {
     case 'undo':
       if (game && undo(game)) {
         window.clearTimeout(wrongTimer);
+        checkpoint();
         wrongEdge = null;
         document.querySelector('.mistake-callout')?.remove();
         document.querySelector('.play-screen')?.classList.remove('mistake-flash');
@@ -738,6 +792,7 @@ app.addEventListener('click', e => {
       hint = useHint(game);
       if (hint) {
         save.hintTokens--;
+        checkpoint();
         persist(save);
         sound(save, currentTheme, 'button');
         toast('光る辺に線を引こう');
@@ -765,14 +820,14 @@ window.addEventListener('keydown', e => {
 });
 
 window.setInterval(() => {
-  if (game && !game.over) {
+  if (game && !game.over && !pausedAt) {
     const clock = document.querySelector('#clock');
     if (clock) clock.textContent = fmt(Math.floor((Date.now() - game.started) / 1000));
   }
 }, 1000);
 
 function renderLoadError() {
-  app.innerHTML = `<div class="app-shell load-error"><section class="popup" role="alert"><span class="eyebrow">OFFLINE OR NETWORK ERROR</span><h1>パズルを読み込めませんでした</h1><p>通信状況を確認して、もう一度お試しください。</p><button type="button" class="primary wide" data-action="reload">再読み込み</button></section></div>`;
+  app.innerHTML = `<div class="app-shell load-error"><section class="popup" role="alert"><span class="eyebrow">OFFLINE OR NETWORK ERROR</span><h1>パズルを読み込めませんでした</h1><p>もう一度読み込んでください。</p><button type="button" class="primary wide" data-action="reload">再読み込み</button></section></div>`;
 }
 
 async function init() {
@@ -808,7 +863,7 @@ async function init() {
     render();
   }
 
-  if ('serviceWorker' in navigator) {
+  if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
     void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
   }
 }

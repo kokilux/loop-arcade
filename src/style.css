@@ -1,7 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  font-family: -apple-system, 'Hiragino Sans', system-ui, sans-serif;
   color: #f7f8ff;
   background: #080f20;
   --accent: #ffdb4d;
@@ -1826,4 +1825,17 @@ p {
     margin: auto;
     box-shadow: 0 0 0 1px #50617a, 0 15px 50px #0008;
   }
+}
+
+.app-shell { padding-top: env(safe-area-inset-top); }
+.settings a { display:flex; justify-content:space-between; align-items:center; min-height:52px; padding:12px; text-decoration:none; color:inherit; border-top:1px solid #ffffff24; }
+.modal-backdrop { padding: max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom)); }
+.popup,.result { max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px); }
+.board-frame svg { -webkit-touch-callout:none; -webkit-user-select:none; }
+@media (max-height:740px) {
+  .play-body { gap:6px; padding-top:2px; }
+  .board-frame { max-width:min(94vw,max(260px,calc(100dvh - 292px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }

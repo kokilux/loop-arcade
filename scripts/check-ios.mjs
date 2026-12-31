@@ -1,0 +1,18 @@
+import {readFileSync as read,readdirSync,statSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const root='ios/App/App/';
+const web=root+'public/';
+const config=JSON.parse(read(root+'capacitor.config.json'));
+assert(!config.server?.url && config.appId==='com.kokilux.looparcade');
+assert.equal(JSON.parse(read(web+'data/puzzles.json')).length,100);
+const themes=readdirSync(web+'retro').filter(n=>n.endsWith('.png'));
+assert.equal(themes.length,10);
+for(const f of themes) assert(statSync(web+'retro/'+f).size>1000);
+for(const f of ['privacy.html','support.html','index.html']) assert(statSync(web+f).size>200);
+const icon=read(root+'Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png');
+assert.equal(icon.readUInt32BE(16),1024); assert.equal(icon.readUInt32BE(20),1024);
+assert.equal(icon[25],2,'RGB icon without alpha required');
+assert.match(read('ios/App/App.xcodeproj/project.pbxproj','utf8'),/PrivacyInfo\.xcprivacy in Resources/);
+assert.match(read(root+'PrivacyInfo.xcprivacy','utf8'),/NSPrivacyTracking/);
+for(const name of ['CapacitorApp','CapacitorShare','CapacitorHaptics']) assert(read('ios/App/CapApp-SPM/Package.swift','utf8').includes(name));
+console.log('iOS bundle inputs verified');
