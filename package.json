@@ -9,10 +9,17 @@
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "ios:sync": "npm run build && cap sync ios && node scripts/check-ios.mjs",
+    "ios:open": "cap open ios",
+    "ios:check": "npm test && npm run ios:sync"
   },
   "dependencies": {
-    "@capacitor/core": "^7.4.0"
+    "@capacitor/app": "7.1.2",
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/haptics": "7.0.5",
+    "@capacitor/ios": "7.6.9",
+    "@capacitor/share": "7.0.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.0",

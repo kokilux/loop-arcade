@@ -15,6 +15,8 @@ export const LOGIN_REWARDS: readonly LoginReward[] = [
 
 export type Save = {
   version: 2;
+  legacyThemes?: boolean;
+  drawDate?: string;
   theme: ThemeId;
   outfits: Record<string, number>;
   owned: string[];
@@ -43,6 +45,7 @@ const prefersReducedMotion = (): boolean =>
 
 const blank = (): Save => ({
   version: 2,
+  legacyThemes: false,
   theme: 'maze',
   outfits: {},
   owned: [],
@@ -113,6 +116,8 @@ function sanitizeSave(parsed: unknown): Save {
   const loginDay = Math.min(LOGIN_REWARDS.length, nonNegInt(parsed.loginDay, base.loginDay));
   return {
     version: 2,
+    legacyThemes: parsed.legacyThemes === true || (parsed.legacyThemes === undefined && parsed.version === 2),
+    drawDate: typeof parsed.drawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.drawDate) ? parsed.drawDate : '',
     theme,
     outfits: sanitizeNumberMap(parsed.outfits),
     owned,
@@ -136,6 +141,7 @@ function importOld(save: Save, puzzles: Puzzle[]): Save {
   try {
     const old = JSON.parse(localStorage.getItem('fuunokan-save2') || 'null');
     if (!isPlainObject(old)) return save;
+    save.legacyThemes = true;
     const oldThemeIds = ['yuru_yokai', 'yomatsuri', 'okashi', 'park', 'uchu', 'umi', 'halloween', 'xmas', 'neon_circuit', 'pixel'];
     const oldTheme = typeof old.theme === 'string' ? oldThemeIds.indexOf(old.theme) : -1;
     if (oldTheme >= 0 && THEMES[oldTheme]) save.theme = THEMES[oldTheme].id;
@@ -182,7 +188,8 @@ export function loadSave(puzzles: Puzzle[]): Save {
 export function persist(save: Save) {
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
-  } catch {}
+    return true;
+  } catch { return false; }
 }
 
 function previousTokyoDate(date: string): string {
